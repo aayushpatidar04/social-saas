@@ -23,13 +23,13 @@ return [
 
         'meta' => [
             'label' => 'Meta (Facebook & Instagram)',
-            'description' => 'One Meta app serves both. Fill the Facebook pair to let users connect Pages (and the Instagram accounts linked to them). '
-                . 'Fill the Instagram pair to let users connect an Instagram professional account directly, without a Facebook Page.',
+            'description' => 'Configure Facebook Login for Business with Unified Login to connect Facebook Pages and their linked Instagram professional accounts. '
+                . 'The optional Instagram app credentials keep direct Instagram login available when an account is not linked to a Facebook Page.',
             'platforms' => ['facebook', 'instagram'],
             'has_webhook' => true,
             'byo_allowed' => true,
             'groups' => [
-                ['facebook_app_id', 'facebook_app_secret'],
+                ['facebook_app_id', 'facebook_app_secret', 'facebook_login_config_id'],
                 ['instagram_app_id', 'instagram_app_secret'],
             ],
             'fields' => [
@@ -37,6 +37,8 @@ return [
                     'help' => 'App Dashboard → App settings → Basic → App ID'],
                 'facebook_app_secret' => ['label' => 'Facebook App Secret', 'secret' => true,
                     'help' => 'App Dashboard → App settings → Basic → App secret'],
+                'facebook_login_config_id' => ['label' => 'Facebook Login for Business Configuration ID', 'secret' => false,
+                    'help' => 'Meta App Dashboard → Use cases → Customize → API setup with Unified Login → copy the configuration ID. Register the Facebook callback URL shown above in that configuration.'],
                 'instagram_app_id' => ['label' => 'Instagram App ID', 'secret' => false,
                     'help' => 'App Dashboard → Instagram → API setup with Instagram login → Business login settings. This is NOT the Facebook App ID.'],
                 'instagram_app_secret' => ['label' => 'Instagram App Secret', 'secret' => true,
@@ -44,9 +46,6 @@ return [
                 'webhook_verify_token' => ['label' => 'Webhook verify token', 'secret' => true, 'generate' => true,
                     'help' => 'Any string you choose. Paste the same value into the Meta webhook configuration. Left blank, one is generated.'],
                 'graph_version' => ['label' => 'Graph API version', 'secret' => false, 'default' => 'v25.0'],
-                'facebook_scopes' => ['label' => 'Facebook Login permissions', 'secret' => false,
-                    'default' => 'email,public_profile,pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_engagement,pages_manage_metadata,instagram_basic,instagram_manage_comments,business_management',
-                    'help' => 'Comma separated. Change only if your Meta app review approved a different set.'],
                 'instagram_scopes' => ['label' => 'Instagram Login permissions', 'secret' => false,
                     'default' => 'instagram_business_basic,instagram_business_manage_comments',
                     'help' => 'Comma separated. Add instagram_business_manage_messages / instagram_business_content_publish only if approved.'],

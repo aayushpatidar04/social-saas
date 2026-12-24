@@ -76,16 +76,21 @@ class FacebookPageSelectionFlowTest extends TestCase
         return $q['pending'];
     }
 
-    public function test_login_redirects_to_facebook_with_configured_scopes(): void
+    public function test_login_uses_the_meta_unified_login_configuration(): void
     {
         $response = $this->actingAs($this->admin)->get('/auth/facebook');
 
-        $response->assertRedirectContains('https://www.facebook.com/v25.0/dialog/oauth?');
+        $response->assertRedirectContains('https://www.facebook.com/dialog/oauth?');
         parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $q);
         $this->assertSame('1111', $q['client_id']);
+        $this->assertSame('config-1111', $q['config_id']);
         $this->assertSame(route('auth.facebook.callback'), $q['redirect_uri']);
-        $this->assertStringContainsString('pages_manage_metadata', $q['scope']);
-        $this->assertStringContainsString('instagram_manage_comments', $q['scope']);
+        $this->assertSame('popup', $q['display']);
+        $this->assertSame('true', $q['override_default_response_type']);
+        $this->assertSame('code', $q['response_type']);
+        $this->assertSame('login', $q['prompt']);
+        $this->assertNotEmpty($q['state']);
+        $this->assertArrayNotHasKey('scope', $q);
     }
 
     public function test_connect_routes_now_require_login(): void

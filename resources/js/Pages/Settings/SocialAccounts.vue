@@ -60,12 +60,13 @@
                 </div>
                 <p class="mt-4 text-xs leading-relaxed text-slate-500">
                     <strong class="text-slate-400">Facebook</strong> connects
-                    Pages (and lets you pick the Instagram accounts linked to
-                    them).
+                    Pages and lets you choose the Instagram professional
+                    accounts linked to them through Meta Unified Login.
                     <strong class="text-slate-400">Instagram</strong> connects
-                    an Instagram Business or Creator account directly — no
-                    Facebook Page needed. You can connect as many accounts as
-                    your plan allows, from different logins.
+                    a linked Instagram account through the same login. Direct
+                    Instagram login remains available when no Facebook Unified
+                    Login configuration is set up. You can connect as many
+                    accounts as your plan allows, from different logins.
                 </p>
             </section>
             <p v-else class="mb-8 text-sm text-slate-400">
@@ -376,16 +377,16 @@ const platformButtons = [
         label: "Facebook",
         classes:
             "border-blue-500/30 bg-blue-500/20 text-blue-100 hover:bg-blue-500/30",
-        note: "Pages, with Instagram accounts linked to them",
-        hint: "Connect Facebook Pages and choose which to add",
+        note: "Pages and linked Instagram accounts via Meta Unified Login",
+        hint: "Connect Facebook Pages and choose which Pages and linked Instagram accounts to add",
     },
     {
         key: "instagram",
         label: "Instagram",
         classes:
             "border-pink-500/30 bg-gradient-to-r from-pink-500/25 to-orange-500/25 text-pink-100 hover:from-pink-500/35 hover:to-orange-500/35",
-        note: "direct login, no Facebook Page needed",
-        hint: "Connect an Instagram Business/Creator account directly",
+        note: "linked Instagram accounts via Meta Unified Login",
+        hint: "Connect Instagram Business/Creator accounts linked to a Facebook Page",
     },
     {
         key: "youtube",

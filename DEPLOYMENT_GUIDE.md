@@ -237,20 +237,24 @@ server {
 
 ### 5.1 Facebook / Instagram Setup
 
-1. **Create Facebook App** at [developers.facebook.com](https://developers.facebook.com)
-2. Add **Webhooks** product
-3. Set webhook callback URL: `https://your-domain.com/webhooks/meta`
-4. Verify token: any random string (store in `.env` as `FACEBOOK_VERIFY_TOKEN`)
-5. Subscribe to fields: `feed`, `comments`
-6. For Instagram: Connect Instagram Business/Creator account to your Facebook Page
-7. **Environment Variables**:
+1. **Create a Meta App** at [developers.facebook.com](https://developers.facebook.com) with the Instagram messaging/content and Facebook Page use cases.
+2. Configure **Facebook Login for Business / Unified Login**, enable the required Page and Instagram permissions, and register `https://your-domain.com/auth/facebook/callback`.
+3. Copy the Meta App ID, App Secret, and Unified Login configuration ID from the app dashboard.
+4. Configure **Webhooks** with callback URL `https://your-domain.com/webhooks/meta`, then subscribe to `feed` and `comments`.
+5. Connect each Instagram Business/Creator account to the Facebook Page it belongs to.
+6. Save the credentials in Admin → Integrations → Meta (the app ID, secret, configuration ID, and webhook verify token).
+
+For legacy credential import, `.env` can also contain:
 
 ```env
 FACEBOOK_APP_ID=your_app_id
 FACEBOOK_APP_SECRET=your_app_secret
-FACEBOOK_VERIFY_TOKEN=your_verify_token
+FACEBOOK_LOGIN_CONFIG_ID=your_unified_login_configuration_id
+META_WEBHOOK_VERIFY_TOKEN=your_verify_token
 FACEBOOK_GRAPH_VERSION=v19.0
 ```
+
+The generated login URL must be launched from the application. Do not copy and open a URL containing the literal `state=<STATE>` placeholder; the application generates and validates a short-lived, one-time state value for each signed-in user.
 
 ### 5.2 YouTube Setup
 
@@ -336,7 +340,8 @@ OLLAMA_TIMEOUT=120
 # Facebook / Instagram
 FACEBOOK_APP_ID=
 FACEBOOK_APP_SECRET=
-FACEBOOK_VERIFY_TOKEN=
+FACEBOOK_LOGIN_CONFIG_ID=
+META_WEBHOOK_VERIFY_TOKEN=
 FACEBOOK_GRAPH_VERSION=v19.0
 
 # YouTube

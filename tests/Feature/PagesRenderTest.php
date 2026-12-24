@@ -61,7 +61,7 @@ class PagesRenderTest extends TestCase
             ->has('accounts', 3)
             ->where('availability.instagram', true)->where('availability.youtube', false)
             ->where('can_manage', true)->where('limits.used', 3)
-            ->where('connect_urls.instagram', route('auth.instagram'))
+            ->where('connect_urls.instagram', route('auth.facebook'))
             ->where('accounts.2.reconnect_url', route('auth.instagram')));   // expired -> re-authorize through the login flow
 
         $this->get('/settings/team')->assertOk()->assertInertia(fn ($p) => $p->component('Settings/Team')
@@ -70,6 +70,22 @@ class PagesRenderTest extends TestCase
             ->where('usage.social_accounts.used', 3)->where('canEdit', true)->has('aiPrompts.analysis'));
         $this->get('/settings/integrations')->assertOk()->assertInertia(fn ($p) => $p->component('Settings/Integrations')
             ->where('enabled', true)->has('providers', 5));                  // ollama is infrastructure: not offered
+    }
+
+    public function test_instagram_only_setup_keeps_the_direct_instagram_login_url(): void
+    {
+        $org = $this->org();
+        $admin = $this->userIn($org, 'admin');
+        $this->metaApp(null, [
+            'facebook_app_id' => '',
+            'facebook_app_secret' => '',
+            'facebook_login_config_id' => '',
+        ]);
+
+        $this->actingAs($admin)->get('/settings/social-accounts')->assertInertia(fn ($p) => $p
+            ->where('availability.facebook', false)
+            ->where('availability.instagram', true)
+            ->where('connect_urls.instagram', route('auth.instagram')));
     }
 
     public function test_integrations_screen_explains_when_custom_apps_are_not_enabled(): void

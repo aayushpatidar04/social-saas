@@ -20,7 +20,7 @@ class CredentialsTest extends TestCase
 
     public function test_super_admin_stores_meta_credentials_encrypted_and_generates_a_verify_token(): void
     {
-        $this->save('meta', ['facebook_app_id' => '1111', 'facebook_app_secret' => 'TOP-SECRET', 'instagram_app_id' => '2222', 'instagram_app_secret' => 'IG-TOP-SECRET'])
+        $this->save('meta', ['facebook_app_id' => '1111', 'facebook_app_secret' => 'TOP-SECRET', 'facebook_login_config_id' => 'config-1111', 'instagram_app_id' => '2222', 'instagram_app_secret' => 'IG-TOP-SECRET'])
             ->assertRedirect();
 
         $cred = PlatformCredential::where('scope_key', 'platform')->where('provider', 'meta')->firstOrFail();
@@ -46,7 +46,8 @@ class CredentialsTest extends TestCase
         }
         $response->assertInertia(fn ($p) => $p->component('Admin/Credentials/Index')
             ->where('providers.0.credential.fields.facebook_app_secret.set', true)
-            ->where('providers.0.credential.fields.facebook_app_id.value', '1111'));
+            ->where('providers.0.credential.fields.facebook_app_id.value', '1111')
+            ->where('providers.0.credential.fields.facebook_login_config_id.value', 'config-1111'));
     }
 
     public function test_blank_secret_keeps_the_stored_value_and_blank_plain_field_clears_it(): void
@@ -58,6 +59,7 @@ class CredentialsTest extends TestCase
         $cred = PlatformCredential::first();
         $this->assertSame('9999', $cred->get('facebook_app_id'));
         $this->assertSame('fb-secret', $cred->get('facebook_app_secret'));
+        $this->assertSame('config-1111', $cred->get('facebook_login_config_id'));
         $this->assertSame('ig-secret', $cred->get('instagram_app_secret'));
     }
 
@@ -77,6 +79,28 @@ class CredentialsTest extends TestCase
         $this->assertNotNull($r->forPlatform('instagram', $org->id));
         $this->assertNull($r->forPlatform('facebook', $org->id));
         $this->assertSame(['facebook' => false, 'instagram' => true, 'youtube' => false, 'twitter' => false, 'linkedin' => false], $r->availability($org->id));
+    }
+
+    public function test_facebook_app_without_unified_login_configuration_does_not_enable_facebook(): void
+    {
+        $this->save('meta', ['facebook_app_id' => '1111', 'facebook_app_secret' => 'fb-secret'])->assertSessionHasErrors('fields');
+        $this->assertSame(0, PlatformCredential::count());
+    }
+
+    public function test_unified_login_configuration_enables_linked_instagram_connections_without_a_separate_instagram_app(): void
+    {
+        $this->save('meta', [
+            'facebook_app_id' => '1111',
+            'facebook_app_secret' => 'fb-secret',
+            'facebook_login_config_id' => 'config-1111',
+        ])->assertRedirect();
+
+        $resolver = app(CredentialResolver::class);
+        $org = $this->org();
+
+        $this->assertNotNull($resolver->forPlatform('facebook', $org->id));
+        $this->assertNotNull($resolver->forPlatform('instagram', $org->id));
+        $this->assertSame(['facebook' => true, 'instagram' => true, 'youtube' => false, 'twitter' => false, 'linkedin' => false], $resolver->availability($org->id));
     }
 
     public function test_tenant_users_cannot_manage_platform_credentials(): void
@@ -111,7 +135,7 @@ class CredentialsTest extends TestCase
         $org = $this->org(['allow_custom_apps' => true]);
         $admin = $this->userIn($org, 'admin');
 
-        $this->actingAs($admin)->put('/settings/integrations/meta', ['fields' => ['facebook_app_id' => 'ORG', 'facebook_app_secret' => 'ORG-SECRET']])->assertRedirect();
+        $this->actingAs($admin)->put('/settings/integrations/meta', ['fields' => ['facebook_app_id' => 'ORG', 'facebook_app_secret' => 'ORG-SECRET', 'facebook_login_config_id' => 'ORG-CONFIG']])->assertRedirect();
 
         $cred = $org->credentials()->firstOrFail();
         $this->assertSame((string) $org->id, $cred->scope_key);
@@ -154,12 +178,13 @@ class CredentialsTest extends TestCase
     public function test_env_import_command_copies_existing_settings_into_the_database(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'env');
-        file_put_contents($file, "FACEBOOK_APP_ID=555\nFACEBOOK_APP_SECRET=fbsecret\nMETA_WEBHOOK_VERIFY_TOKEN=tok\nYOUTUBE_CLIENT_ID=yt\nYOUTUBE_CLIENT_SECRET=ytsecret\n");
+        file_put_contents($file, "FACEBOOK_APP_ID=555\nFACEBOOK_APP_SECRET=fbsecret\nFACEBOOK_LOGIN_CONFIG_ID=config-555\nMETA_WEBHOOK_VERIFY_TOKEN=tok\nYOUTUBE_CLIENT_ID=yt\nYOUTUBE_CLIENT_SECRET=ytsecret\n");
 
         $this->artisan('saas:import-env', ['--file' => $file])->assertSuccessful();
 
         $meta = PlatformCredential::where('provider', 'meta')->firstOrFail();
         $this->assertSame('555', $meta->get('facebook_app_id'));
+        $this->assertSame('config-555', $meta->get('facebook_login_config_id'));
         $this->assertSame('tok', $meta->get('webhook_verify_token'));
         $this->assertSame('ytsecret', PlatformCredential::where('provider', 'youtube')->firstOrFail()->get('client_secret'));
         $this->assertNull(PlatformCredential::where('provider', 'twitter')->first());

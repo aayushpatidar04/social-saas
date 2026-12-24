@@ -25,6 +25,7 @@ class SocialAccountController extends Controller
     {
         $user = Auth::user();
         $organization = $user->organization;
+        $unifiedMetaLoginAvailable = $resolver->forPlatform('facebook', $organization->id) !== null;
 
         $accounts = $organization->socialAccounts()
             ->with(['user:id,name', 'parent:id,platform_account_name'])
@@ -40,7 +41,7 @@ class SocialAccountController extends Controller
             'availability' => $resolver->availability($organization->id),
             'connect_urls' => [
                 'facebook' => route('auth.facebook'),
-                'instagram' => route('auth.instagram'),
+                'instagram' => route($unifiedMetaLoginAvailable ? 'auth.facebook' : 'auth.instagram'),
                 'youtube' => route('youtube.login'),
                 'twitter' => route('twitter.login'),
                 'linkedin' => route('linkedin.login'),

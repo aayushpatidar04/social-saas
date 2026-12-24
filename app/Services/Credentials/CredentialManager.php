@@ -83,12 +83,12 @@ class CredentialManager
                 $n = $filled($group);
                 if ($n > 0 && $n < count($group)) {
                     throw ValidationException::withMessages([
-                        'fields' => 'Fill in both values of each pair ('.implode(' + ', $group).') or leave both empty.',
+                        'fields' => 'Fill in all values in each credential set ('.implode(' + ', $group).') or leave the set empty.',
                     ]);
                 }
             }
             if (collect($schema['groups'])->every(fn ($g) => $filled($g) === 0)) {
-                throw ValidationException::withMessages(['fields' => 'Fill in at least one complete App ID + secret pair.']);
+                throw ValidationException::withMessages(['fields' => 'Fill in at least one complete credential set.']);
             }
 
             return;

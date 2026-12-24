@@ -22,6 +22,7 @@ class ImportEnvCredentials extends Command
         'meta' => [
             'facebook_app_id' => 'FACEBOOK_APP_ID',
             'facebook_app_secret' => 'FACEBOOK_APP_SECRET',
+            'facebook_login_config_id' => 'FACEBOOK_LOGIN_CONFIG_ID',
             'instagram_app_id' => 'INSTAGRAM_APP_ID',
             'instagram_app_secret' => 'INSTAGRAM_APP_SECRET',
             'webhook_verify_token' => 'META_WEBHOOK_VERIFY_TOKEN',

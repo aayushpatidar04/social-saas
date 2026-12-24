@@ -26,12 +26,15 @@ class MetaOAuthService
 
     public function facebookAuthUrl(PlatformCredential $c, string $state): string
     {
-        return 'https://www.facebook.com/'.MetaApi::version($c).'/dialog/oauth?'.http_build_query([
+        return 'https://www.facebook.com/dialog/oauth?'.http_build_query([
             'client_id' => $c->get('facebook_app_id'),
+            'config_id' => $c->get('facebook_login_config_id'),
+            'display' => 'popup',
+            'override_default_response_type' => 'true',
             'redirect_uri' => $c->redirectUri('facebook'),
-            'state' => $state,
-            'scope' => $c->get('facebook_scopes'),
             'response_type' => 'code',
+            'state' => $state,
+            'prompt' => 'login',
         ]);
     }
 

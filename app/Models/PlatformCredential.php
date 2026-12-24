@@ -72,8 +72,9 @@ class PlatformCredential extends Model
         }
 
         return match ($platform) {
-            'facebook' => $this->hasAll(['facebook_app_id', 'facebook_app_secret']),
-            'instagram' => $this->hasAll(['instagram_app_id', 'instagram_app_secret']),
+            'facebook' => $this->hasAll(['facebook_app_id', 'facebook_app_secret', 'facebook_login_config_id']),
+            'instagram' => $this->hasAll(['instagram_app_id', 'instagram_app_secret'])
+                || $this->hasAll(['facebook_app_id', 'facebook_app_secret', 'facebook_login_config_id']),
             default => $this->isConfigured(),
         };
     }

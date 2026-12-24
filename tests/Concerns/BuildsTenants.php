@@ -24,7 +24,7 @@ trait BuildsTenants
         return User::factory()->superAdmin()->create();
     }
 
-    /** A Meta app with both the Facebook and the Instagram pair filled in. */
+    /** A Meta app with Unified Login and direct Instagram credentials configured. */
     protected function metaApp(?Organization $org = null, array $data = []): PlatformCredential
     {
         return PlatformCredential::create([
@@ -34,6 +34,7 @@ trait BuildsTenants
             'data' => $data + [
                 'facebook_app_id' => '1111',
                 'facebook_app_secret' => 'fb-secret',
+                'facebook_login_config_id' => 'config-1111',
                 'instagram_app_id' => '2222',
                 'instagram_app_secret' => 'ig-secret',
                 'webhook_verify_token' => 'verify-me',
