@@ -89,7 +89,7 @@ class InstagramAuthController extends Controller
 
         return $subscribed
             ? $this->back('success', "Connected {$account->platform_account_name}.")
-            : $this->back('success', "Connected {$account->platform_account_name}, but Meta did not accept the webhook subscription. Comments will sync on schedule; use \"Refresh webhook\" to retry.");
+            : $this->back('success', "Connected {$account->platform_account_name}, but Meta could not confirm the webhook subscription. Comments will sync on schedule; use \"Refresh webhook\" to retry.");
     }
 
     private function back(string $type, string $message)

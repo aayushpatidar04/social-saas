@@ -10,6 +10,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\Meta\OAuthState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -109,6 +110,23 @@ class FacebookPageSelectionFlowTest extends TestCase
         Http::assertSent(fn (Request $r) => str_contains($r->url(), '/me/accounts') && ($r['access_token'] ?? null) === 'LONG-USER-TOKEN');
         Http::assertSentCount(4);   // short token, long token, accounts page 1, accounts page 2
         $this->assertSame(0, SocialAccount::count(), 'nothing is connected before the user chooses');
+    }
+
+    public function test_token_exchange_connection_failure_is_actionable_without_exposing_credentials(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*' => function () {
+                throw new ConnectionException('cURL error 28: client_secret=fb-secret&code=AUTH-CODE');
+            },
+        ]);
+        $state = OAuthState::issue('facebook', $this->admin->id, $this->org->id, $this->metaCred->id);
+
+        $this->actingAs($this->admin)
+            ->get('/auth/facebook/callback?code=AUTH-CODE&state='.$state)
+            ->assertSessionHas('error', fn ($message) => str_contains($message, 'could not connect to Meta')
+                && str_contains($message, 'outbound HTTPS')
+                && ! str_contains($message, 'fb-secret')
+                && ! str_contains($message, 'AUTH-CODE'));
     }
 
     public function test_picker_lists_pages_without_leaking_tokens(): void

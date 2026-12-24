@@ -222,7 +222,7 @@ class FacebookAuthController extends Controller
                     ->pluck('id'))
                     ->update(['webhook_subscribed_at' => $subscribed ? now() : null]);
                 if (! $subscribed) {
-                    $errors[] = "{$page['name']}: connected, but Meta did not accept the webhook subscription (comments will still sync on schedule).";
+                    $errors[] = "{$page['name']}: connected, but Meta could not confirm the webhook subscription (comments will still sync on schedule).";
                 }
             }
         }

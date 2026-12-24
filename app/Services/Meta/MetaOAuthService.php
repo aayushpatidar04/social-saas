@@ -3,6 +3,7 @@
 namespace App\Services\Meta;
 
 use App\Models\PlatformCredential;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -43,19 +44,19 @@ class MetaOAuthService
     {
         $base = MetaApi::facebookBase($c);
 
-        $short = $this->expect(Http::get("$base/oauth/access_token", [
+        $short = $this->expect($this->get("$base/oauth/access_token", [
             'client_id' => $c->get('facebook_app_id'),
             'client_secret' => $c->get('facebook_app_secret'),
             'redirect_uri' => $c->redirectUri('facebook'),
             'code' => $code,
-        ]), 'Facebook refused the login code');
+        ], 'Facebook login code exchange'), 'Facebook refused the login code');
 
-        $long = $this->expect(Http::get("$base/oauth/access_token", [
+        $long = $this->expect($this->get("$base/oauth/access_token", [
             'grant_type' => 'fb_exchange_token',
             'client_id' => $c->get('facebook_app_id'),
             'client_secret' => $c->get('facebook_app_secret'),
             'fb_exchange_token' => $short['access_token'],
-        ]), 'Could not extend the Facebook token');
+        ], 'Facebook token extension'), 'Could not extend the Facebook token');
 
         return [
             'access_token' => $long['access_token'],
@@ -79,7 +80,7 @@ class MetaOAuthService
 
         $pages = [];
         for ($i = 0; $i < 20 && $url; $i++) {
-            $json = $this->expect(Http::get($url, $params), 'Could not load your Facebook Pages');
+            $json = $this->expect($this->get($url, $params, 'Loading Facebook Pages'), 'Could not load your Facebook Pages');
             foreach ($json['data'] ?? [] as $p) {
                 if (empty($p['access_token'])) {
                     continue; // user lacks a task on this page; no token issued
@@ -108,10 +109,14 @@ class MetaOAuthService
     /** Make Meta deliver this Page's feed (comments) events to our webhook. */
     public function subscribePage(PlatformCredential $c, string $pageId, string $pageToken): bool
     {
-        $r = Http::asForm()->post(MetaApi::facebookBase($c)."/{$pageId}/subscribed_apps", [
-            'subscribed_fields' => 'feed',
-            'access_token' => $pageToken,
-        ]);
+        try {
+            $r = $this->postForm(MetaApi::facebookBase($c)."/{$pageId}/subscribed_apps", [
+                'subscribed_fields' => 'feed',
+                'access_token' => $pageToken,
+            ], 'Subscribing to Facebook Page webhooks');
+        } catch (MetaConnectionException) {
+            return false;
+        }
 
         return $r->successful() && (bool) $r->json('success');
     }
@@ -135,13 +140,13 @@ class MetaOAuthService
     /** code -> short-lived token -> long-lived (60 day) token. */
     public function instagramTokens(PlatformCredential $c, string $code): array
     {
-        $short = $this->expect(Http::asForm()->post(self::IG_TOKEN, [
+        $short = $this->expect($this->postForm(self::IG_TOKEN, [
             'client_id' => $c->get('instagram_app_id'),
             'client_secret' => $c->get('instagram_app_secret'),
             'grant_type' => 'authorization_code',
             'redirect_uri' => $c->redirectUri('instagram'),
             'code' => $code,
-        ]), 'Instagram refused the login code');
+        ], 'Instagram login code exchange'), 'Instagram refused the login code');
 
         // Meta returns either a flat object or {"data":[{...}]} depending on app version.
         $short = $short['data'][0] ?? $short;
@@ -149,11 +154,11 @@ class MetaOAuthService
             throw new MetaConnectionException('Instagram did not return an access token.');
         }
 
-        $long = $this->expect(Http::get(self::IG_GRAPH.'/access_token', [
+        $long = $this->expect($this->get(self::IG_GRAPH.'/access_token', [
             'grant_type' => 'ig_exchange_token',
             'client_secret' => $c->get('instagram_app_secret'),
             'access_token' => $short['access_token'],
-        ]), 'Could not extend the Instagram token');
+        ], 'Instagram token extension'), 'Could not extend the Instagram token');
 
         return [
             'access_token' => $long['access_token'],
@@ -166,10 +171,10 @@ class MetaOAuthService
     /** The professional account behind the token. `user_id` is the id used in webhooks. */
     public function instagramProfile(PlatformCredential $c, string $token): array
     {
-        $json = $this->expect(Http::get(MetaApi::instagramBase($c).'/me', [
+        $json = $this->expect($this->get(MetaApi::instagramBase($c).'/me', [
             'fields' => 'user_id,username,name,account_type,profile_picture_url',
             'access_token' => $token,
-        ]), 'Could not read the Instagram account');
+        ], 'Loading the Instagram account'), 'Could not read the Instagram account');
 
         $id = (string) ($json['user_id'] ?? $json['id'] ?? '');
         if ($id === '') {
@@ -196,10 +201,14 @@ class MetaOAuthService
     /** Per-account webhook subscription for comments. */
     public function subscribeInstagram(PlatformCredential $c, string $igUserId, string $token): bool
     {
-        $r = Http::asForm()->post(MetaApi::instagramBase($c)."/{$igUserId}/subscribed_apps", [
-            'subscribed_fields' => 'comments',
-            'access_token' => $token,
-        ]);
+        try {
+            $r = $this->postForm(MetaApi::instagramBase($c)."/{$igUserId}/subscribed_apps", [
+                'subscribed_fields' => 'comments',
+                'access_token' => $token,
+            ], 'Subscribing to Instagram webhooks');
+        } catch (MetaConnectionException) {
+            return false;
+        }
 
         return $r->successful() && (bool) $r->json('success');
     }
@@ -207,10 +216,10 @@ class MetaOAuthService
     /** Extend a still-valid long-lived token by another 60 days (must be >= 24h old). */
     public function refreshInstagramToken(string $token): array
     {
-        $json = $this->expect(Http::get(self::IG_GRAPH.'/refresh_access_token', [
+        $json = $this->expect($this->get(self::IG_GRAPH.'/refresh_access_token', [
             'grant_type' => 'ig_refresh_token',
             'access_token' => $token,
-        ]), 'Instagram token refresh failed');
+        ], 'Instagram token refresh'), 'Instagram token refresh failed');
 
         return [
             'access_token' => $json['access_token'],
@@ -219,6 +228,33 @@ class MetaOAuthService
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private function get(string $url, array $query, string $context): Response
+    {
+        return $this->send(
+            fn () => Http::connectTimeout(15)->timeout(30)->get($url, $query),
+            $context
+        );
+    }
+
+    private function postForm(string $url, array $data, string $context): Response
+    {
+        return $this->send(
+            fn () => Http::connectTimeout(15)->timeout(30)->asForm()->post($url, $data),
+            $context
+        );
+    }
+
+    private function send(callable $request, string $context): Response
+    {
+        try {
+            return $request();
+        } catch (ConnectionException) {
+            throw new MetaConnectionException(
+                "{$context} failed because this server could not connect to Meta. Check outbound HTTPS access to Meta, then start a new login attempt."
+            );
+        }
+    }
 
     private function expect(Response $r, string $context): array
     {
