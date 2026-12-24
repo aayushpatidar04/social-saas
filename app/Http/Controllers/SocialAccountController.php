@@ -12,6 +12,7 @@ use App\Jobs\SyncYoutubeComments;
 use App\Models\SocialAccount;
 use App\Services\Credentials\CredentialResolver;
 use App\Services\Meta\MetaApi;
+use App\Services\Meta\MetaConnectionException;
 use App\Services\Meta\MetaOAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -239,20 +240,24 @@ class SocialAccountController extends Controller
             return response()->json(['error' => 'No Meta app is configured for this account.'], 422);
         }
 
-        $ok = match (true) {
-            $account->isInstagramLogin() => $meta->subscribeInstagram($credential, $account->platform_account_id, $account->access_token),
-            $account->platform === 'facebook' => $meta->subscribePage($credential, $account->platform_account_id, $account->access_token),
-            $account->platform === 'instagram' && ! empty($account->metadata['facebook_page_id'])
-                => $meta->subscribePage($credential, $account->metadata['facebook_page_id'], $account->access_token),
-            default => false,
-        };
+        try {
+            $ok = match (true) {
+                $account->isInstagramLogin() => $meta->subscribeInstagram($credential, $account->platform_account_id, $account->access_token),
+                $account->platform === 'facebook' => $meta->subscribePage($credential, $account->platform_account_id, $account->access_token),
+                $account->platform === 'instagram' && ! empty($account->metadata['facebook_page_id'])
+                    => $meta->subscribePage($credential, $account->metadata['facebook_page_id'], $account->access_token),
+                default => false,
+            };
+        } catch (MetaConnectionException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
 
         if ($ok) {
             $account->update(['webhook_subscribed_at' => now()]);
         }
 
         return response()->json(
-            $ok ? ['message' => 'Webhook subscription refreshed'] : ['error' => 'Meta refused the subscription. Check the app permissions.'],
+            $ok ? ['message' => 'Webhook subscription refreshed'] : ['error' => 'Meta returned no confirmation. Verify the app-level webhook subscription and required permissions.'],
             $ok ? 200 : 422
         );
     }

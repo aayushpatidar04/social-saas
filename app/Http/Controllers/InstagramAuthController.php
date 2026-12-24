@@ -78,7 +78,13 @@ class InstagramAuthController extends Controller
             return $this->back('error', $e->getMessage());
         }
 
-        $subscribed = $meta->subscribeInstagram($credential, $profile['id'], $tokens['access_token']);
+        $subscriptionError = null;
+        try {
+            $subscribed = $meta->subscribeInstagram($credential, $profile['id'], $tokens['access_token']);
+        } catch (MetaConnectionException $e) {
+            $subscribed = false;
+            $subscriptionError = $e->getMessage();
+        }
         $account->update(['webhook_subscribed_at' => $subscribed ? now() : null]);
 
         try {
@@ -89,7 +95,7 @@ class InstagramAuthController extends Controller
 
         return $subscribed
             ? $this->back('success', "Connected {$account->platform_account_name}.")
-            : $this->back('success', "Connected {$account->platform_account_name}, but Meta could not confirm the webhook subscription. Comments will sync on schedule; use \"Refresh webhook\" to retry.");
+            : $this->back('success', "Connected {$account->platform_account_name}, but webhook subscription failed: ".($subscriptionError ?: 'Meta returned no confirmation. Verify the app-level Instagram webhook subscription and permissions.')." Comments will sync on schedule; use \"Refresh webhook\" to retry.");
     }
 
     private function back(string $type, string $message)

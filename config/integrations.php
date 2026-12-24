@@ -38,7 +38,7 @@ return [
                 'facebook_app_secret' => ['label' => 'Facebook App Secret', 'secret' => true,
                     'help' => 'App Dashboard → App settings → Basic → App secret'],
                 'facebook_login_config_id' => ['label' => 'Facebook Login for Business Configuration ID', 'secret' => false,
-                    'help' => 'Meta App Dashboard → Use cases → Customize → API setup with Unified Login → copy the configuration ID. Register the Facebook callback URL shown above in that configuration.'],
+                    'help' => 'Meta App Dashboard → Use cases → Customize → API setup with Unified Login → copy the configuration ID. Register the Facebook callback URL shown above and grant pages_manage_metadata for Page webhook subscriptions.'],
                 'instagram_app_id' => ['label' => 'Instagram App ID', 'secret' => false,
                     'help' => 'App Dashboard → Instagram → API setup with Instagram login → Business login settings. This is NOT the Facebook App ID.'],
                 'instagram_app_secret' => ['label' => 'Instagram App Secret', 'secret' => true,

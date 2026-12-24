@@ -109,16 +109,12 @@ class MetaOAuthService
     /** Make Meta deliver this Page's feed (comments) events to our webhook. */
     public function subscribePage(PlatformCredential $c, string $pageId, string $pageToken): bool
     {
-        try {
-            $r = $this->postForm(MetaApi::facebookBase($c)."/{$pageId}/subscribed_apps", [
-                'subscribed_fields' => 'feed',
-                'access_token' => $pageToken,
-            ], 'Subscribing to Facebook Page webhooks');
-        } catch (MetaConnectionException) {
-            return false;
-        }
+        $r = $this->postForm(MetaApi::facebookBase($c)."/{$pageId}/subscribed_apps", [
+            'subscribed_fields' => 'feed',
+            'access_token' => $pageToken,
+        ], 'Subscribing to Facebook Page webhooks');
 
-        return $r->successful() && (bool) $r->json('success');
+        return (bool) ($this->expect($r, 'Facebook Page webhook subscription failed')['success'] ?? false);
     }
 
     // ------------------------------------------------------------------ Instagram Login
@@ -201,16 +197,12 @@ class MetaOAuthService
     /** Per-account webhook subscription for comments. */
     public function subscribeInstagram(PlatformCredential $c, string $igUserId, string $token): bool
     {
-        try {
-            $r = $this->postForm(MetaApi::instagramBase($c)."/{$igUserId}/subscribed_apps", [
-                'subscribed_fields' => 'comments',
-                'access_token' => $token,
-            ], 'Subscribing to Instagram webhooks');
-        } catch (MetaConnectionException) {
-            return false;
-        }
+        $r = $this->postForm(MetaApi::instagramBase($c)."/{$igUserId}/subscribed_apps", [
+            'subscribed_fields' => 'comments',
+            'access_token' => $token,
+        ], 'Subscribing to Instagram webhooks');
 
-        return $r->successful() && (bool) $r->json('success');
+        return (bool) ($this->expect($r, 'Instagram webhook subscription failed')['success'] ?? false);
     }
 
     /** Extend a still-valid long-lived token by another 60 days (must be >= 24h old). */

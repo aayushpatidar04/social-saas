@@ -216,13 +216,20 @@ class FacebookAuthController extends Controller
 
             // One Page subscription delivers both the Page feed and linked Instagram comments.
             if ($pageAccount || $wantIg) {
-                $subscribed = $credential && $meta->subscribePage($credential, $page['id'], $page['access_token']);
+                $subscriptionError = null;
+                try {
+                    $subscribed = $credential && $meta->subscribePage($credential, $page['id'], $page['access_token']);
+                } catch (MetaConnectionException $e) {
+                    $subscribed = false;
+                    $subscriptionError = $e->getMessage();
+                }
                 SocialAccount::whereIn('id', collect($connected)
                     ->filter(fn ($a) => ($a->metadata['facebook_page_id'] ?? $a->platform_account_id) === $page['id'])
                     ->pluck('id'))
                     ->update(['webhook_subscribed_at' => $subscribed ? now() : null]);
                 if (! $subscribed) {
-                    $errors[] = "{$page['name']}: connected, but Meta could not confirm the webhook subscription (comments will still sync on schedule).";
+                    $reason = $subscriptionError ?: 'Meta returned no confirmation. Verify the app-level Page feed subscription and permissions.';
+                    $errors[] = "{$page['name']}: connected, but webhook subscription failed: {$reason} (comments will still sync on schedule).";
                 }
             }
         }

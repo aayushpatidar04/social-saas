@@ -238,9 +238,9 @@ server {
 ### 5.1 Facebook / Instagram Setup
 
 1. **Create a Meta App** at [developers.facebook.com](https://developers.facebook.com) with the Instagram messaging/content and Facebook Page use cases.
-2. Configure **Facebook Login for Business / Unified Login**, enable the required Page and Instagram permissions, and register `https://your-domain.com/auth/facebook/callback`.
+2. Configure **Facebook Login for Business / Unified Login**, enable the required Page and Instagram permissions (including `pages_manage_metadata` and `pages_show_list` for Page webhook subscriptions), and register `https://your-domain.com/auth/facebook/callback`.
 3. Copy the Meta App ID, App Secret, and Unified Login configuration ID from the app dashboard.
-4. Configure **Webhooks** with callback URL `https://your-domain.com/webhooks/meta`, then subscribe to `feed` and `comments`.
+4. Configure **Webhooks** with callback URL `https://your-domain.com/webhooks/meta`; subscribe the Page object to `feed` and the Instagram object to `comments`. The app also subscribes each connected Facebook Page to Page webhooks, which requires a Page token with `pages_manage_metadata` and appropriate Page access.
 5. Connect each Instagram Business/Creator account to the Facebook Page it belongs to.
 6. Save the credentials in Admin → Integrations → Meta (the app ID, secret, configuration ID, and webhook verify token).
 

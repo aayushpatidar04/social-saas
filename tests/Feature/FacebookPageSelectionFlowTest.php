@@ -35,7 +35,7 @@ class FacebookPageSelectionFlowTest extends TestCase
         $this->metaCred = $this->metaApp();
     }
 
-    private function fakeFacebook(?array $pages = null, bool $subscribe = true): void
+    private function fakeFacebook(?array $pages = null, bool $subscribe = true, ?string $subscribeError = null): void
     {
         // a fresh fake each time: stubs registered earlier would otherwise win
         Http::swap(new \Illuminate\Http\Client\Factory());
@@ -60,7 +60,9 @@ class FacebookPageSelectionFlowTest extends TestCase
             'graph.facebook.com/v25.0/me/accounts*' => Http::sequence()
                 ->push(['data' => $first, 'paging' => ['next' => 'https://graph.facebook.com/v25.0/me/accounts?after=CURSOR']])
                 ->push(['data' => $second]),
-            'graph.facebook.com/v25.0/*/subscribed_apps' => Http::response(['success' => $subscribe]),
+            'graph.facebook.com/v25.0/*/subscribed_apps' => $subscribeError
+                ? Http::response(['error' => ['message' => $subscribeError, 'type' => 'OAuthException', 'code' => 200]], 400)
+                : Http::response(['success' => $subscribe]),
         ]);
     }
 
@@ -178,6 +180,20 @@ class FacebookPageSelectionFlowTest extends TestCase
             && $r['subscribed_fields'] === 'feed' && $r['access_token'] === 'PAGE1-TOKEN');
         Queue::assertPushed(SyncFacebookComments::class);
         Queue::assertPushed(SyncInstagramComments::class);
+    }
+
+    public function test_page_subscription_permission_error_is_shown_while_accounts_stay_connected(): void
+    {
+        $this->fakeFacebook(subscribeError: 'Missing pages_manage_metadata permission');
+        $pending = $this->loginAndGetPending();
+
+        $this->post('/auth/facebook/select', ['pending' => $pending, 'selections' => [
+            ['page_id' => 'PAGE1', 'page' => true],
+        ]])->assertSessionHas('error', fn ($message) => str_contains($message, 'pages_manage_metadata'));
+
+        $page = SocialAccount::where('platform', 'facebook')->firstOrFail();
+        $this->assertSame('connected', $page->status);
+        $this->assertNull($page->webhook_subscribed_at);
     }
 
     public function test_instagram_can_be_connected_without_connecting_its_facebook_page(): void
